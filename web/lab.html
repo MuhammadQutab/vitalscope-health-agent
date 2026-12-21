@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>VitalScope metrics lab</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="wrap">
+  <nav class="nav">
+    <a class="brand" href="index.html"><i></i>VitalScope</a>
+    <div class="links"><a href="index.html">Home</a><a href="tools.html">Tools</a><a href="lab.html" aria-current="page">Health Metrics</a></div>
+  </nav>
+  <header class="pagehead">
+    <span class="eyebrow">Custom tool, hands on</span>
+    <h1>Health Metrics lab</h1>
+    <p>The same formulas the agent's Health Metrics tool uses. Change a value and the 3D ring updates. Sample values are loaded.</p>
+  </header>
+
+  <section class="lab">
+    <form class="glass form" onsubmit="return false">
+      <div class="row2">
+        <label for="w">Weight (kg)<input id="w" type="number" min="20" max="300" step="0.1" value="70"></label>
+        <label for="h">Height (cm)<input id="h" type="number" min="100" max="250" step="1" value="175"></label>
+      </div>
+      <div class="row2">
+        <label for="a">Age<input id="a" type="number" min="12" max="100" step="1" value="25"></label>
+        <label for="s">Sex<select id="s"><option value="male">Male</option><option value="female">Female</option></select></label>
+      </div>
+      <label for="l">Activity level
+        <select id="l">
+          <option value="sedentary">Sedentary, desk job</option>
+          <option value="light">Light, 1 to 3 workouts a week</option>
+          <option value="moderate" selected>Moderate, 3 to 5 workouts a week</option>
+          <option value="active">Active, 6 to 7 workouts a week</option>
+          <option value="very_active">Very active, physical job plus training</option>
+        </select>
+      </label>
+      <p class="note">BMI uses weight divided by height in metres squared. BMR uses the Mifflin-St Jeor equation. Estimates only, not medical advice.</p>
+    </form>
+
+    <div class="glass readout">
+      <div class="gauge">
+        <canvas id="gaugeCanvas" aria-label="3D BMI ring"></canvas>
+        <div class="big"><strong id="bmi">22.9</strong><span id="cat">Healthy weight</span></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><small>BMR</small><b id="bmr">1,674 kcal</b></div>
+        <div class="kpi"><small>Maintenance</small><b id="tdee">2,594 kcal</b></div>
+        <div class="kpi"><small>Water per day</small><b id="water">2.5 L</b></div>
+      </div>
+      <a class="btn ghost" href="index.html#chat">Ask the agent instead</a>
+    </div>
+  </section>
+  <footer>General information only, not medical advice.</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

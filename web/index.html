@@ -1,0 +1,57 @@
+<title>VitalScope</title>
+<meta name="claude:search" content="VitalScope is a health and fitness research assistant website. A 3D dumbbell hero sits above a live chat with an AI agent that searches current health news, explains concepts from Wikipedia, calculates dates, saves notes and computes BMI. Dark teal design with coral accents, floating cards. Pages: Home, Tools, Health Metrics lab.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="wrap">
+  <nav class="nav">
+    <a class="brand" href="index.html"><i></i>VitalScope</a>
+    <div class="links"><a href="index.html" aria-current="page">Home</a><a href="tools.html">Tools</a><a href="lab.html">Health Metrics</a></div>
+  </nav>
+
+  <section class="hero">
+    <div>
+      <span class="eyebrow">Health and fitness research agent</span>
+      <h1>Ask once. Get the news, the science and the <em>numbers</em>.</h1>
+      <p class="lead">One agent searches today's health headlines, explains the idea behind them, counts the days left in the month and files a summary in your notes.</p>
+      <div class="cta"><a class="btn" href="#chat">Talk to the agent</a><a class="btn ghost" href="tools.html">See the 6 tools</a></div>
+    </div>
+    <div class="scene">
+      <canvas id="heroCanvas" aria-label="Rotating 3D dumbbell"></canvas>
+      <span class="floaty a">Resting HR <b>58 bpm</b></span>
+      <span class="floaty b">Protein <b>1.6 g/kg</b></span>
+      <span class="floaty c">Sleep <b>7 to 9 h</b></span>
+      <span class="floaty d">Move <b>150 min/week</b></span>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="glass stat tilt"><div><strong>6</strong><span>tools the agent can call</span></div></div>
+    <div class="glass stat tilt"><div><strong>1 reply</strong><span>news, concept, date maths and a saved note</span></div></div>
+    <div class="glass stat tilt"><div><strong>Live</strong><span>web search with source links</span></div></div>
+    <div class="glass stat tilt"><div><strong>Notes</strong><span>save, list, search and delete</span></div></div>
+  </section>
+
+  <section class="glass chat" id="chat">
+    <aside>
+      <span class="eyebrow">Research console</span>
+      <h2>Try the challenge</h2>
+      <p>Pick a prompt or type your own. Replies come from the n8n agent and its tools.</p>
+      <button class="chip" data-ask="Search for the latest news in my field, explain the main concept using Wikipedia, calculate how many days are left until the end of this month, and save a summary to my notes.">Full challenge: news, concept, days left, save note</button>
+      <button class="chip" data-ask="Use Health Metrics for a 70 kg, 175 cm, 25 year old male with moderate activity.">Body metrics for 70 kg, 175 cm</button>
+      <button class="chip" data-ask="List my notes.">List my notes</button>
+      <button class="chip" data-ask="What is the date and time in Tokyo right now?">Time in Tokyo</button>
+    </aside>
+    <div class="convo">
+      <div class="log" id="log" aria-live="polite"></div>
+      <form class="composer" id="composer">
+        <input id="ask" type="text" placeholder="Ask about fitness, nutrition, sleep..." autocomplete="off" aria-label="Message">
+        <button class="btn" type="submit">Send</button>
+      </form>
+    </div>
+  </section>
+  <footer>General information only, not medical advice.</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="app.js"></script>

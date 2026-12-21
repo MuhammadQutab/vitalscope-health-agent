@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>VitalScope tools</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="wrap">
+  <nav class="nav">
+    <a class="brand" href="index.html"><i></i>VitalScope</a>
+    <div class="links"><a href="index.html">Home</a><a href="tools.html" aria-current="page">Tools</a><a href="lab.html">Health Metrics</a></div>
+  </nav>
+  <header class="pagehead">
+    <span class="eyebrow">The toolbox</span>
+    <h1>Six tools, one agent</h1>
+    <p>The agent decides which tool to call. Every tool runs on an n8n server and is reached over MCP. Swipe through them.</p>
+  </header>
+
+  <div class="carousel-wrap">
+    <div class="carousel" id="carousel" tabindex="0" aria-label="Agent tools">
+      <article class="glass tool tilt"><div><div class="num">1</div><h3>Tavily Search</h3><p>Real-time web search. Returns a short answer plus titles, summaries and source links, so every news item can be cited.</p></div><span class="tag">Live web data</span></article>
+      <article class="glass tool tilt"><div><div class="num">2</div><h3>Wikipedia</h3><p>Background knowledge. Used to explain the main concept behind a health or fitness story in plain words.</p></div><span class="tag">Background knowledge</span></article>
+      <article class="glass tool tilt"><div><div class="num">3</div><h3>Calculator</h3><p>Multi-step arithmetic through a safe maths parser, with no unrestricted eval. Used for date maths like days left in the month.</p></div><span class="tag">Safe maths</span></article>
+      <article class="glass tool tilt"><div><div class="num">4</div><h3>Date and Time</h3><p>Current date, time and weekday for any time zone, such as Asia/Karachi or America/New_York, plus the day of month and days in month.</p></div><span class="tag">Any time zone</span></article>
+      <article class="glass tool tilt"><div><div class="num">5</div><h3>Notes Manager</h3><p>Save, list, search and delete notes in a data table. The agent files its research summaries here.</p></div><span class="tag">Save, list, search, delete</span></article>
+      <article class="glass tool tilt"><div><div class="num">6</div><h3>Health Metrics</h3><p>The custom tool. Takes weight, height, age, sex and activity level, and returns BMI, BMR, maintenance calories and a daily water target.</p></div><span class="tag">Custom tool for this niche</span></article>
+    </div>
+    <div class="nav-btns"><button id="prev" aria-label="Previous tool">&#8592;</button><button id="next" aria-label="Next tool">&#8594;</button></div>
+  </div>
+
+  <section class="flow" aria-label="How it connects">
+    <div class="glass step tilt"><div><h3>You ask</h3><p>A message arrives at the public chat webhook.</p></div></div>
+    <div class="glass step tilt"><div><h3>Agent plans</h3><p>Gemini picks the tools and the order, and remembers the conversation.</p></div></div>
+    <div class="glass step tilt"><div><h3>MCP server runs them</h3><p>The research tool workflow executes each tool and returns results.</p></div></div>
+    <div class="glass step tilt"><div><h3>You get one answer</h3><p>News with links, a concept, the numbers and a saved note.</p></div></div>
+  </section>
+  <footer>General information only, not medical advice.</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
