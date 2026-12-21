@@ -1,0 +1,353 @@
+{
+  "name": "research tool (MCP server)",
+  "nodes": [
+    {
+      "id": "mcp-trigger",
+      "name": "MCP Server Trigger",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        200
+      ],
+      "parameters": {
+        "authentication": "none",
+        "path": "c0f1a2b3-4d5e-4f60-8a7b-9c8d7e6f5a41",
+        "instructions": "Health and Fitness research toolbox. Tools: Tavily Search (latest news and web facts, returns source urls), Wikipedia (background concepts), Calculator (arithmetic), Date and Time (current date, time, weekday for any IANA timezone), Save Note / List Notes / Search Notes / Delete Note (notes manager) and Health Metrics (BMI, BMR, maintenance calories, water intake)."
+      }
+    },
+    {
+      "id": "tavily",
+      "name": "Tavily Search",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        -400,
+        520
+      ],
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "options": {},
+        "toolDescription": "Real-time web search (Tavily). Use for the latest news, studies and current facts about health and fitness. Returns a short answer plus results with title, url and content. Always keep the url of each result so it can be cited as a source.",
+        "jsonBody": "={\n  \"query\": \"{{ $fromAI('query', `The web search query`, 'string') }}\",\n  \"topic\": \"{{ $fromAI('topic', `Use news for latest news or recent events, otherwise general`, 'string', 'general') }}\",\n  \"max_results\": 5,\n  \"include_answer\": \"basic\"\n}"
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Tavily header auth (Authorization: Bearer YOUR_KEY)"
+        }
+      }
+    },
+    {
+      "id": "wiki",
+      "name": "Wikipedia",
+      "type": "@n8n/n8n-nodes-langchain.toolWikipedia",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        520
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "calc",
+      "name": "Calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        520
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "datetime",
+      "name": "Date and Time",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        520
+      ],
+      "parameters": {
+        "description": "Returns the current date, time and weekday for any IANA timezone (for example Asia/Karachi, America/New_York, Europe/London), plus dayOfMonth and daysInMonth. Use it whenever the current date or time is needed. To find days left in the month, subtract dayOfMonth from daysInMonth with the Calculator.",
+        "jsCode": "let tz = 'Asia/Karachi';\nlet q = query;\nif (typeof q === 'string') {\n  try { q = JSON.parse(q); } catch (e) { q = { timezone: q }; }\n}\nif (q && q.timezone) { tz = String(q.timezone); }\nconst parts = {};\ntry {\n  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });\n  fmt.formatToParts(new Date()).forEach(function (x) { parts[x.type] = x.value; });\n} catch (e) {\n  return 'Invalid timezone \"' + tz + '\". Use an IANA name such as Asia/Karachi, America/New_York or Europe/London.';\n}\nconst year = parseInt(parts.year, 10);\nconst month = parseInt(parts.month, 10);\nconst day = parseInt(parts.day, 10);\nconst daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();\nreturn JSON.stringify({ timezone: tz, date: parts.year + '-' + parts.month + '-' + parts.day, time: parts.hour + ':' + parts.minute + ':' + parts.second, weekday: parts.weekday, dayOfMonth: day, daysInMonth: daysInMonth });",
+        "language": "javaScript",
+        "schemaType": "fromJson",
+        "specifyInputSchema": true,
+        "jsonSchemaExample": "{\"timezone\": \"Asia/Karachi\"}"
+      }
+    },
+    {
+      "id": "save",
+      "name": "Save Note",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        520
+      ],
+      "parameters": {
+        "operation": "insert",
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "value": {
+            "title": "={{ $fromAI('title', `Short title for the note`, 'string') }}",
+            "content": "={{ $fromAI('content', `Full text of the note or summary to save`, 'string') }}"
+          },
+          "schema": [
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "content",
+              "displayName": "content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_YOUR_health_notes_TABLE_ID"
+        },
+        "resource": "row"
+      }
+    },
+    {
+      "id": "list",
+      "name": "List Notes",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        520
+      ],
+      "parameters": {
+        "operation": "get",
+        "returnAll": false,
+        "limit": "={{ $fromAI('limit', `How many of the newest notes to return`, 'number', 20) }}",
+        "filters": {},
+        "matchType": "anyCondition",
+        "orderBy": true,
+        "orderByColumn": "createdAt",
+        "orderByDirection": "DESC",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_YOUR_health_notes_TABLE_ID"
+        },
+        "resource": "row"
+      }
+    },
+    {
+      "id": "search",
+      "name": "Search Notes",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        560,
+        520
+      ],
+      "parameters": {
+        "operation": "get",
+        "returnAll": false,
+        "limit": 20,
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "title",
+              "condition": "ilike",
+              "keyValue": "=%{{ $fromAI('keyword', `Word or phrase to look for in note titles and contents`, 'string') }}%"
+            },
+            {
+              "keyName": "content",
+              "condition": "ilike",
+              "keyValue": "=%{{ $fromAI('keyword', `Word or phrase to look for in note titles and contents`, 'string') }}%"
+            }
+          ]
+        },
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_YOUR_health_notes_TABLE_ID"
+        },
+        "resource": "row"
+      }
+    },
+    {
+      "id": "delete",
+      "name": "Delete Note",
+      "type": "n8n-nodes-base.dataTableTool",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        520
+      ],
+      "parameters": {
+        "operation": "deleteRows",
+        "options": {},
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $fromAI('note_id', `ID number of the note to delete, taken from List Notes or Search Notes`, 'number') }}"
+            }
+          ]
+        },
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_YOUR_health_notes_TABLE_ID"
+        },
+        "resource": "row"
+      }
+    },
+    {
+      "id": "health",
+      "name": "Health Metrics",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [
+        880,
+        520
+      ],
+      "parameters": {
+        "description": "Custom health and fitness tool. Given weight_kg, height_cm, age, sex (male or female) and activity_level (sedentary, light, moderate, active or very_active) it returns BMI, BMI category, BMR, maintenance calories per day and a daily water target. Use it for body-metric, calorie or hydration questions.",
+        "jsCode": "let q = query;\nif (typeof q === 'string') {\n  try { q = JSON.parse(q); } catch (e) { return 'Please provide weight_kg, height_cm, age, sex and activity_level.'; }\n}\nconst w = Number(q.weight_kg);\nconst h = Number(q.height_cm);\nconst a = Number(q.age);\nif (!(w > 0) || !(h > 0) || !(a > 0)) { return 'weight_kg, height_cm and age must be positive numbers.'; }\nconst sex = String(q.sex || '').toLowerCase();\nconst bmi = w / Math.pow(h / 100, 2);\nlet category = 'Obese';\nif (bmi < 18.5) { category = 'Underweight'; } else if (bmi < 25) { category = 'Healthy weight'; } else if (bmi < 30) { category = 'Overweight'; }\nconst bmr = 10 * w + 6.25 * h - 5 * a + (sex === 'female' ? -161 : 5);\nconst factors = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very_active: 1.9 };\nconst level = String(q.activity_level || 'moderate').toLowerCase();\nconst used = factors[level] ? level : 'moderate';\nconst tdee = bmr * factors[used];\nreturn JSON.stringify({ bmi: Math.round(bmi * 10) / 10, bmiCategory: category, bmrKcal: Math.round(bmr), maintenanceCaloriesKcal: Math.round(tdee), activityLevelUsed: used, waterLitresPerDay: Math.round(w * 0.035 * 10) / 10, note: 'General estimates (Mifflin-St Jeor), not medical advice.' });",
+        "language": "javaScript",
+        "schemaType": "fromJson",
+        "specifyInputSchema": true,
+        "jsonSchemaExample": "{\"weight_kg\": 70, \"height_cm\": 175, \"age\": 25, \"sex\": \"male\", \"activity_level\": \"moderate\"}"
+      }
+    }
+  ],
+  "connections": {
+    "Tavily Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wikipedia": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date and Time": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Note": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Notes": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Notes": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Note": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Health Metrics": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi",
+    "availableInMCP": true
+  }
+}

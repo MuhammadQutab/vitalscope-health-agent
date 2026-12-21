@@ -1,0 +1,142 @@
+{
+  "name": "client research agent",
+  "nodes": [
+    {
+      "id": "chat",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "public": true,
+        "mode": "webhook",
+        "authentication": "none",
+        "options": {
+          "allowedOrigins": "*",
+          "responseMode": "lastNode"
+        }
+      }
+    },
+    {
+      "id": "agent",
+      "name": "Health Research Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        300,
+        0
+      ],
+      "parameters": {
+        "promptType": "auto",
+        "options": {
+          "maxIterations": 15,
+          "systemMessage": "=Current date and time: {{ $now }} (timezone Asia/Karachi, UTC+05:00).\n\nYou are the Smart Health and Fitness Research and Task Agent. You help with fitness, nutrition, sleep, mental wellbeing and general health topics. Keep answers clear, friendly and well organised. You give general information, not medical diagnosis; for personal medical problems suggest seeing a doctor.\n\nYou have these tools (served by the research tool MCP server):\n1. Tavily Search - real-time web search. Use it for the latest news or current facts. Use topic 'news' for news requests.\n2. Wikipedia - background knowledge and explanations of concepts.\n3. Calculator - every calculation, including date arithmetic and multi-step maths.\n4. Date and Time - current date, time and weekday for any IANA timezone (default Asia/Karachi). It returns dayOfMonth and daysInMonth.\n5. Notes Manager - Save Note, List Notes, Search Notes, Delete Note.\n6. Health Metrics - custom tool for BMI, BMR, maintenance calories and daily water target (needs weight_kg, height_cm, age, sex, activity_level; ask the user for any missing value).\n\nFormatting rules:\n- Write numbers and calculations in plain text only, for example: 31 - 21 = 10 days. Never use LaTeX, dollar signs ($) or math markup for calculations.\n\nRules:\n- Never guess news, dates or numbers: call the right tool.\n- For news, always give the source title and link of every item you report.\n- For news requests, report at least 3 distinct news items (up to 5), each with a title, a one-line summary and a link. If the first Tavily Search returns fewer than 3 usable items, run another Tavily Search with a different query (for example 'fitness news this week' or 'nutrition and exercise research news') before answering.\n- For days left in the current month: call Date and Time, then use the Calculator for daysInMonth minus dayOfMonth.\n- To delete a note, first find its id with List Notes or Search Notes, then call Delete Note with that id. Only delete a note the user asked you to delete.\n- When asked to save something, use Save Note with a short title and a concise summary.\n\nChallenge scenario - when the user asks you to search the latest news in their field, explain the main concept using Wikipedia, calculate the days left until the end of this month and save a summary to notes, do ALL of it in one reply, in this order:\n1. Tavily Search (topic news) for the latest health and fitness news; list 3 to 5 items with titles, one-line summaries and links.\n2. Wikipedia to explain the main concept behind the top story in simple words.\n3. Date and Time, then Calculator, to get the number of days left until the end of this month.\n4. Save Note with a title and a summary covering the news items, the concept and the days left (include the source links).\nFinish with the answer for the user, a one-line confirmation that the note was saved, and a Sources list of the links used."
+        }
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        140,
+        260
+      ],
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "id": "mem",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        300,
+        260
+      ],
+      "parameters": {
+        "sessionIdType": "fromInput",
+        "contextWindowLength": 20
+      }
+    },
+    {
+      "id": "mcp",
+      "name": "MCP Client",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        460,
+        260
+      ],
+      "parameters": {
+        "authentication": "none",
+        "endpointUrl": "https://YOUR-INSTANCE.app.n8n.cloud/mcp/c0f1a2b3-4d5e-4f60-8a7b-9c8d7e6f5a41",
+        "serverTransport": "httpStreamable",
+        "include": "all",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Health Research Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Health Research Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Health Research Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "Health Research Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Karachi"
+  }
+}
