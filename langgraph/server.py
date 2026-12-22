@@ -147,6 +147,13 @@ def create_app(
             "endpoints": ["POST /chat", "GET /notes", "POST /notes/reset", "GET /health"],
         }
 
+    def _db_status() -> str:
+        # Never let a database problem crash /health; report the error type only (no secrets).
+        try:
+            return db.backend_name()
+        except Exception as exc:  # noqa: BLE001
+            return f"error: {type(exc).__name__}"
+
     @app.get("/health")
     def health():
         return {
@@ -157,7 +164,7 @@ def create_app(
                 os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY")
             ),
             "tavily_key_set": bool(os.getenv("TAVILY_API_KEY")),
-            "database": db.backend_name(),
+            "database": _db_status(),
             "reset_enabled": bool(secret),
         }
 
