@@ -6,7 +6,7 @@
   //   langgraph  : the hosted Python LangGraph API (set its /chat URL below, e.g.
   //                "https://vitalscope-agent.onrender.com/chat"). Leave empty until it is deployed.
   var N8N_CHAT_URL = "https://mqutab03.app.n8n.cloud/webhook/5f02ad48-4ee8-42bb-bc92-724f3b1ef4ef/chat";
-  var LANGGRAPH_CHAT_URL = "";
+  var LANGGRAPH_CHAT_URL = "https://vitalscope-health-agent.vercel.app/chat";
   var BACKENDS = {
     n8n: { label: "n8n agent", url: N8N_CHAT_URL },
     langgraph: { label: "LangGraph agent", url: LANGGRAPH_CHAT_URL }
