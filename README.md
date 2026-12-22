@@ -45,16 +45,7 @@ Tested run (n8n version): five tool calls (Tavily, Wikipedia, Date and Time, Cal
 
 ## Architecture (LangGraph version)
 
-```
-Browser (web/)  --POST /chat {action, sessionId, chatInput}-->  FastAPI (langgraph/server.py)
-                                                                      |
-                                                       LangGraph StateGraph (langgraph/agent/graph.py)
-                                                       agent node (Gemini) <--> tools node (ToolNode)
-                                                                      |
-                     Tavily | Wikipedia | Calculator | Date and Time | Notes x4 | Health Metrics
-                                                                      |
-                                                       notes: SQLite locally / free Postgres when hosted
-```
+![LangGraph agent architecture](docs/diagrams/architecture-langgraph.png)
 
 - `POST /chat` accepts exactly what the n8n chat webhook accepts and returns `{"output": "..."}`, so the web UI needs only its URL changed.
 - `sessionId` becomes the LangGraph `thread_id`: each browser session is one conversation with memory (last 20 user turns, like n8n's Simple Memory).
@@ -63,13 +54,7 @@ Browser (web/)  --POST /chat {action, sessionId, chatInput}-->  FastAPI (langgra
 
 ## Architecture (n8n version)
 
-```
-Browser (web/)  --POST-->  n8n Chat Trigger  -->  AI Agent (Gemini + memory)
-                                                       |  MCP Client
-                                                       v
-                                          MCP Server Trigger ("research tool")
-                      Tavily | Wikipedia | Calculator | Date and Time | Notes x4 | Health Metrics
-```
+![n8n agent architecture](docs/diagrams/architecture-n8n.png)
 
 - `n8n/research-tool.json` is the **server**: an MCP Server Trigger exposing the tools.
 - `n8n/client-research-agent.json` is the **client**: Chat Trigger, AI Agent, Gemini chat model, window memory and an MCP Client pointing at the server.
@@ -141,12 +126,25 @@ Then redeploy the `web/` folder (Netlify). While the URL is empty, the page work
 
 ## Screenshots
 
+**Home**
+
+![Home](docs/screenshots/01-home.png)
+
+**Chat console: the LangGraph agent (Python) running the full challenge**
+
+![LangGraph agent chat](docs/screenshots/02-chat-console-langgraph.png)
+
+**Chat console: the n8n agent running the same challenge**
+
+![n8n agent chat](docs/screenshots/02b-chat-console-n8n.png)
+
+**Tools and Health Metrics lab**
+
 | | |
 |---|---|
-| ![Home](docs/screenshots/01-home.png) | ![Chat console](docs/screenshots/02-chat-console.png) |
 | ![Tools](docs/screenshots/03-tools.png) | ![Health Metrics lab](docs/screenshots/04-health-metrics-lab.png) |
 
-Saved notes in the n8n data table:
+**Saved notes in the n8n data table**
 
 ![Notes table](docs/screenshots/05-notes-data-table.png)
 
