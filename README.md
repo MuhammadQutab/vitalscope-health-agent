@@ -2,6 +2,14 @@
 
 A research and task agent for the **Health and Fitness** domain. One chat message can search the latest news, explain a concept, do date maths and save a note. Built for the *Principles of AI* module, University of Salford (Level 7).
 
+## Live demo
+
+- **Web app:** https://vitalscope-health-agent-web.vercel.app/ (pick *LangGraph agent (Python)* or the n8n agent in the **Agent** dropdown, then try **Full challenge**)
+- **LangGraph API (Vercel):** https://vitalscope-health-agent.vercel.app/ (`/health` shows its status)
+- **Source:** this repository. The LangGraph agent is in `langgraph/`, the n8n reference workflows are in `n8n/`.
+
+Both services run on free tiers, so the first reply after a quiet period can be slow.
+
 The agent is provided in two forms that use the same six tools, the same system prompt rules and the same Gemini model, and the web UI can talk to either:
 
 | Version | Folder | Orchestration |
@@ -99,21 +107,23 @@ uvicorn server:app --reload  # the HTTP API on http://127.0.0.1:8000
 
 A ready-made Google Colab notebook, `langgraph/Health_Research_Agent_LangGraph.ipynb`, installs everything, runs the tests and the challenge scenario (add the two keys under Colab *Secrets*).
 
-### Host the API (Render + a free database)
+### Host the API (Vercel + a free database)
 
-1. **Database.** Create a free Postgres database (for example on [Neon](https://neon.tech) or [Supabase](https://supabase.com); check the current free-tier terms) and copy its connection string.
-2. **Render.** Dashboard > *New* > *Blueprint* and pick this repo (it reads `render.yaml`), or *New* > *Web Service* with root directory `langgraph`, build `pip install -r requirements.txt`, start `uvicorn server:app --host 0.0.0.0 --port $PORT`, health check path `/health`.
-3. **Environment variables** (in Render, never in the repo): `GOOGLE_API_KEY`, `TAVILY_API_KEY`, `DATABASE_URL` (the connection string), `ADMIN_KEY` (any long random secret), `ALLOWED_ORIGINS` (your site, for example `https://your-site.netlify.app`, no trailing slash).
-4. **Check.** Open `https://YOUR-SERVICE.onrender.com/health`; it should show `"status":"ok"`, both keys set and `"database":"postgresql"`.
+The live demo runs on Vercel's free Hobby plan (no card needed) with a free Neon Postgres database.
 
-Free instances sleep when idle, so the first reply after a quiet period can take a while.
+1. **Database.** Create a free Postgres database on [Neon](https://neon.tech) (or Supabase) and copy its connection string. If the app cannot connect, turn *Connection pooling* off in Neon's Connect window and copy the direct string.
+2. **Vercel.** Sign in with GitHub, *Add New > Project*, pick this repo, set **Root Directory** to `langgraph` (the preset is detected as FastAPI), and add the environment variables below before deploying.
+3. **Environment variables** (in Vercel, never in the repo): `GOOGLE_API_KEY`, `TAVILY_API_KEY`, `DATABASE_URL` (the connection string, starting with `postgresql://`), `ADMIN_KEY` (any long random secret), `LLM_PROVIDER` (`gemini`), `ALLOWED_ORIGINS` (your site, for example `https://your-site.netlify.app`, no trailing slash, or `*` while testing). Variables only apply after a redeploy.
+4. **Check.** Open `https://YOUR-PROJECT.vercel.app/health`; it should show `"status":"ok"`, both keys set and `"database":"postgresql"`. If the database shows an error type, the connection string is wrong.
+
+Notes on the free serverless setup: the first reply after a quiet period is slower (cold start), and in-process conversation memory can reset when Vercel starts a fresh instance. Saved notes live in Postgres and are not affected. The `render.yaml` file is an alternative blueprint for Render, which asks for a card.
 
 ### Use both agents in the web UI
 
 The chat has an **Agent** selector (LangGraph agent / n8n agent). Each agent keeps its own conversation and memory. The LangGraph option stays disabled until you set its URL in `web/app.js`:
 
 ```js
-var LANGGRAPH_CHAT_URL = "https://YOUR-SERVICE.onrender.com/chat";
+var LANGGRAPH_CHAT_URL = "https://YOUR-PROJECT.vercel.app/chat";
 ```
 
 Then redeploy the `web/` folder (Netlify). While the URL is empty, the page works with the n8n agent only. The **Reset saved notes** button shows only for the LangGraph agent; it asks for the `ADMIN_KEY` and deletes all notes.
@@ -157,6 +167,6 @@ langgraph/   main.py (CLI), server.py (FastAPI), agent/ (graph, tools, db, confi
              requirements.txt, .env.example, Health_Research_Agent_LangGraph.ipynb (Colab)
 n8n/         research-tool.json, client-research-agent.json (reference model)
 web/         index.html, tools.html, lab.html, app.js, styles.css
-render.yaml  Render blueprint for the LangGraph API
+render.yaml  optional Render blueprint (the live demo uses Vercel)
 docs/        screenshots
 ```
