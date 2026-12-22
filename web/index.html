@@ -37,11 +37,18 @@
     <aside>
       <span class="eyebrow">Research console</span>
       <h2>Try the challenge</h2>
-      <p>Pick a prompt or type your own. Replies come from the n8n agent and its tools.</p>
+      <p>Pick a prompt or type your own. Replies come from the research agent and its tools.</p>
+      <label class="agent-pick">Agent
+        <select id="agentSelect" aria-label="Choose the agent">
+          <option value="langgraph">LangGraph agent (Python)</option>
+          <option value="n8n">n8n agent</option>
+        </select>
+      </label>
       <button class="chip" data-ask="Search for the latest news in my field, explain the main concept using Wikipedia, calculate how many days are left until the end of this month, and save a summary to my notes.">Full challenge: news, concept, days left, save note</button>
       <button class="chip" data-ask="Use Health Metrics for a 70 kg, 175 cm, 25 year old male with moderate activity.">Body metrics for 70 kg, 175 cm</button>
       <button class="chip" data-ask="List my notes.">List my notes</button>
       <button class="chip" data-ask="What is the date and time in Tokyo right now?">Time in Tokyo</button>
+      <button class="chip danger" id="resetNotes" type="button" hidden>Reset saved notes</button>
     </aside>
     <div class="convo">
       <div class="log" id="log" aria-live="polite"></div>

@@ -1,7 +1,16 @@
 /* VitalScope shared script: 3D scenes, tilt cards, agent chat, carousel, health metrics lab. */
 (function () {
-  // Public chat webhook of the n8n "client research agent" workflow.
-  var CHAT_URL = "https://mqutab03.app.n8n.cloud/webhook/5f02ad48-4ee8-42bb-bc92-724f3b1ef4ef/chat";
+  // Chat backends. Both agents speak the same request/reply format
+  // (POST {action, sessionId, chatInput} -> {output}), so the page can use either one.
+  //   n8n        : the n8n "client research agent" workflow
+  //   langgraph  : the hosted Python LangGraph API (set its /chat URL below, e.g.
+  //                "https://vitalscope-agent.onrender.com/chat"). Leave empty until it is deployed.
+  var N8N_CHAT_URL = "https://mqutab03.app.n8n.cloud/webhook/5f02ad48-4ee8-42bb-bc92-724f3b1ef4ef/chat";
+  var LANGGRAPH_CHAT_URL = "";
+  var BACKENDS = {
+    n8n: { label: "n8n agent", url: N8N_CHAT_URL },
+    langgraph: { label: "LangGraph agent", url: LANGGRAPH_CHAT_URL }
+  };
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var hasThree = typeof THREE !== "undefined";
 
@@ -127,24 +136,71 @@
   function initChat() {
     var log = document.getElementById("log"), form = document.getElementById("composer"), input = document.getElementById("ask");
     if (!log || !form) return;
-    var sid;
-    try { sid = sessionStorage.getItem("vs-sid"); } catch (e) {}
-    if (!sid) { sid = "vs-" + Math.random().toString(36).slice(2) + Date.now().toString(36); try { sessionStorage.setItem("vs-sid", sid); } catch (e) {} }
-    var busy = false;
+    var select = document.getElementById("agentSelect"), resetBtn = document.getElementById("resetNotes");
+    var busy = false, backend = "n8n";
+
+    function available(name) { return !!(name && BACKENDS[name] && BACKENDS[name].url); }
+    function load(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+    function save(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+    function newId() { return "vs-" + Math.random().toString(36).slice(2) + Date.now().toString(36); }
+    function sessionId(name) {            // one conversation (and one memory) per agent
+      var key = "vs-sid-" + name, sid = load(key);
+      if (!sid) { sid = newId(); save(key, sid); }
+      return sid;
+    }
+    function apiBase() { return BACKENDS.langgraph.url.replace(/\/chat\/?$/, ""); }
     function add(cls, html) { var d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+    function syncReset() { if (resetBtn) resetBtn.hidden = backend !== "langgraph"; }  // reset exists on the LangGraph API only
+
+    var saved = load("vs-backend");
+    backend = available(saved) ? saved : (available("langgraph") ? "langgraph" : "n8n");
+    if (select) {
+      select.value = backend;
+      Object.keys(BACKENDS).forEach(function (name) {
+        var opt = select.querySelector('option[value="' + name + '"]');
+        if (opt && !available(name)) { opt.disabled = true; opt.textContent = BACKENDS[name].label + " (not set up yet)"; }
+      });
+      select.addEventListener("change", function () {
+        if (busy) { select.value = backend; return; }
+        backend = select.value; save("vs-backend", backend); syncReset();
+        add("bot", "<p>Switched to the <strong>" + BACKENDS[backend].label + "</strong>. It keeps its own conversation and memory.</p>");
+      });
+    }
+    syncReset();
+
     add("bot", "<p>Hi, I'm the VitalScope research agent. I can search the latest health news, explain concepts from Wikipedia, do the maths, check the date, keep your notes and run body metrics. Try the full challenge on the left.</p>");
+
     function send(text) {
       if (busy || !text.trim()) return;
-      busy = true; add("me", esc(text)); input.value = "";
-      var wait = add("bot", '<span class="typing"><i></i><i></i><i></i></span><div class="status">The agent is calling its tools. Longer tasks can take up to a minute.</div>');
-      fetch(CHAT_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sendMessage", sessionId: sid, chatInput: text }) })
+      var target = backend;
+      busy = true; if (select) select.disabled = true; add("me", esc(text)); input.value = "";
+      var wait = add("bot", '<span class="typing"><i></i><i></i><i></i></span><div class="status">The ' + BACKENDS[target].label + ' is calling its tools. Longer tasks can take up to a minute, and the first reply after a quiet period can be slower.</div>');
+      fetch(BACKENDS[target].url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sendMessage", sessionId: sessionId(target), chatInput: text }) })
         .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then(function (d) { wait.innerHTML = md(d.output || d.text || "The agent returned an empty reply."); })
-        .catch(function (e) { wait.innerHTML = "<p>Could not reach the agent (" + esc(String(e.message || e)) + "). Check that the n8n workflow is published and that this page is allowed to call it.</p>"; })
-        .then(function () { busy = false; log.scrollTop = log.scrollHeight; });
+        .catch(function (e) { wait.innerHTML = "<p>Could not reach the " + BACKENDS[target].label + " (" + esc(String(e.message || e)) + "). Check that the agent service is running and that this page is allowed to call it.</p>"; })
+        .then(function () { busy = false; if (select) select.disabled = false; log.scrollTop = log.scrollHeight; });
     }
     form.addEventListener("submit", function (e) { e.preventDefault(); send(input.value); });
     document.querySelectorAll("[data-ask]").forEach(function (b) { b.addEventListener("click", function () { send(b.getAttribute("data-ask")); }); });
+
+    /* Reset saved notes (LangGraph API only: it asks for the admin key, ADMIN_KEY on the server). */
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        if (busy || !available("langgraph") || !confirm("Delete ALL saved notes? This cannot be undone.")) return;
+        var key = load("vs-admin");
+        if (!key) { key = prompt("Admin key:"); if (!key) return; }
+        fetch(apiBase() + "/notes/reset", { method: "POST", headers: { "X-Admin-Key": key } })
+          .then(function (r) {
+            if (r.status === 403) { try { sessionStorage.removeItem("vs-admin"); } catch (e) {} throw new Error("wrong admin key"); }
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            save("vs-admin", key);
+            return r.json();
+          })
+          .then(function (d) { add("bot", "<p>Notes reset. " + d.deleted + " note(s) deleted.</p>"); })
+          .catch(function (e) { add("bot", "<p>Could not reset the notes (" + esc(String(e.message || e)) + ").</p>"); });
+      });
+    }
   }
 
   /* ---------- tools carousel ---------- */
