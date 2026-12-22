@@ -93,7 +93,7 @@ curl -X POST http://127.0.0.1:8000/chat -H "Content-Type: application/json" \
 
 Protections: per-IP rate limit (`RATE_LIMIT_PER_MIN`), message length cap, CORS limited to `ALLOWED_ORIGINS`,
 idle conversations dropped from memory after `SESSION_TTL_SECONDS`, generic error messages (no internals).
-Hosting on Render with a free Postgres database is described in the [main README](../README.md).
+Hosting on Vercel with a free Postgres database is described in the [main README](../README.md).
 
 ## Tests
 
@@ -128,7 +128,7 @@ langgraph/
 
 - Conversation memory is in-process: it is dropped when the server restarts (notes are in the database and survive).
 - `health_metrics` gives general estimates, not medical advice.
-- Free hosting sleeps when idle; the first request after a pause is slow.
+- Free serverless hosting has cold starts, so the first request after a pause is slow, and conversation memory can reset when a fresh instance starts (notes persist in Postgres).
 
 ## Sample run
 
