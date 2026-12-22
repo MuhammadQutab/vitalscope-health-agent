@@ -1,0 +1,24 @@
+# Render Blueprint: hosts the LangGraph agent API (langgraph/server.py).
+# Render dashboard > New > Blueprint > pick this repo. Secrets are asked for at creation.
+services:
+  - type: web
+    name: vitalscope-agent
+    runtime: python
+    rootDir: langgraph
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.3
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: DATABASE_URL   # free Postgres connection string (Neon, Supabase, ...)
+        sync: false
+      - key: ADMIN_KEY      # secret for the "Reset saved notes" button
+        sync: false
+      - key: ALLOWED_ORIGINS  # your website, e.g. https://your-site.netlify.app
+        sync: false
