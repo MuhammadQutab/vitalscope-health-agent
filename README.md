@@ -138,11 +138,13 @@ Then redeploy the `web/` folder (Netlify). While the URL is empty, the page work
 
 ![n8n agent chat](docs/screenshots/02b-chat-console-n8n.png)
 
-**Tools and Health Metrics lab**
+**Tools page**
 
-| | |
-|---|---|
-| ![Tools](docs/screenshots/03-tools.png) | ![Health Metrics lab](docs/screenshots/04-health-metrics-lab.png) |
+![Tools](docs/screenshots/03-tools.png)
+
+**Health Metrics lab**
+
+![Health Metrics lab](docs/screenshots/04-health-metrics-lab.png)
 
 **Saved notes in the n8n data table**
 
